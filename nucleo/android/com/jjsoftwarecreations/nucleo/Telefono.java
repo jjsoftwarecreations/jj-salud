@@ -189,15 +189,25 @@ final class Telefono {
     @SuppressLint("MissingPermission")
     public void llamar(String numero) {
         Uri u = Uri.fromParts("tel", numero.replaceAll("[^0-9+*#]", ""), null);
-        if (bloqueado()) {
-            Intent e = new Intent("com.android.phone.EmergencyDialer.DIAL").setData(u).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            if (Build.VERSION.SDK_INT >= 31) {
-                Intent m = a.getSystemService(TelecomManager.class).createLaunchEmergencyDialerIntent(u.getSchemeSpecificPart());
-                if (m != null) e = m;
-            }
-            if (abrir(e)) return;
-        }
+        if (bloqueado() && marcadorDeEmergencia(u)) return;
         abrir(new Intent(Intent.ACTION_DIAL, u));
+    }
+
+    /**
+     * El marcador que se abre sin quitar el bloqueo. Cada fabricante pone el suyo: desde Android 11 el teléfono dice
+     * cuál es, por un método que no está en el SDK público; si no contesta, se prueban los dos nombres conocidos.
+     */
+    private boolean marcadorDeEmergencia(Uri u) {
+        TelecomManager t = a.getSystemService(TelecomManager.class);
+        try {
+            Object m = t == null ? null : TelecomManager.class.getMethod("createLaunchEmergencyDialerIntent", String.class)
+                .invoke(t, u.getSchemeSpecificPart());
+            if (m != null && abrir((Intent) m)) return true;
+        } catch (ReflectiveOperationException x) {
+            // Android 10 o anterior.
+        }
+        return abrir(new Intent("android.intent.action.DIAL_EMERGENCY", u))
+            || abrir(new Intent("com.android.phone.EmergencyDialer.DIAL", u));
     }
 
     @JavascriptInterface
