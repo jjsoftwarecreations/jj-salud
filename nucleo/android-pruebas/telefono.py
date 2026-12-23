@@ -69,7 +69,7 @@ class Telefono:
     # ---- mirar
 
     def en_pantalla(self):
-        """Lo que se lee ahora mismo: (tipo de control, texto, centro)."""
+        """Lo que se lee ahora mismo, y los campos para escribir: (tipo de control, texto, centro)."""
         self.shell(f'uiautomator dump {PANTALLA}', seguro=False)
         try:
             arbol = xml.fromstring(self.adb('exec-out', 'cat', PANTALLA))
@@ -77,10 +77,10 @@ class Telefono:
             return []
         visto = []
         for nodo in arbol.iter('node'):
-            texto = nodo.get('text') or nodo.get('content-desc')
-            if texto:
+            texto, clase = nodo.get('text') or nodo.get('content-desc') or '', nodo.get('class') or ''
+            if texto or clase.endswith('EditText'):
                 x1, y1, x2, y2 = map(int, re.findall(r'-?\d+', nodo.get('bounds')))
-                visto.append((nodo.get('class'), texto, ((x1 + x2) // 2, (y1 + y2) // 2)))
+                visto.append((clase, texto, ((x1 + x2) // 2, (y1 + y2) // 2)))
         return visto
 
     def textos(self):
@@ -140,9 +140,26 @@ class Telefono:
         _, (x, y) = self.espera(patron, tipo, segundos)
         self.shell(f'input tap {x} {y}')
 
-    def baja(self):
-        self.shell('input swipe 540 1700 540 700 200')
-        time.sleep(0.6)
+    def escribe(self, *textos):
+        """Llena los campos de la pantalla, uno por uno, y envía."""
+        _, (x, y) = self.espera('', 'EditText')
+        self.shell(f'input tap {x} {y}')
+        for i, t in enumerate(textos):
+            time.sleep(1)
+            if i:
+                self.tecla('TAB')
+            self.shell(f"input text '{t}'")
+        time.sleep(1)
+        self.tecla('ENTER')
+
+    def despliega(self, texto):
+        """Abre el aviso que dice `texto`, para que se vean sus botones."""
+        _, (_, y) = self.espera(texto)
+        flechas = [c for _, t, c in self.en_pantalla() if t == 'Expand']
+        if flechas:
+            x, y = min(flechas, key=lambda c: abs(c[1] - y))
+            self.shell(f'input tap {x} {y}')
+            time.sleep(1)
 
     # ---- bloquear, reiniciar y mover el reloj
 
@@ -172,8 +189,9 @@ class Telefono:
     def hora(self, texto):
         """Pone el reloj en `texto` (AAAA-MM-DD HH:MM:SS), hora de Ecuador."""
         self.shell('settings put global auto_time 0; settings put global auto_time_zone 0')
-        self.raiz('setprop persist.sys.timezone America/Guayaquil')
-        self.shell('cmd alarm set-timezone America/Guayaquil', seguro=False)
+        self.shell('cmd alarm set-timezone America/Guayaquil', seguro=False)  # así se enteran también las apps abiertas
+        if 'Guayaquil' not in self.shell('getprop persist.sys.timezone'):
+            self.raiz('setprop persist.sys.timezone America/Guayaquil')
         f, h = texto.split()
         a, m, d = f.split('-')
         hh, mm, ss = h.split(':')

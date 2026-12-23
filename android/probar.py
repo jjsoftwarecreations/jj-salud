@@ -43,10 +43,8 @@ t.comprueba(t.bloqueado(), 'El teléfono no quedó bloqueado')
 t.espera('Emergencia', '')
 t.foto('bloqueo')
 antes = time.monotonic()
-if not any(x == 'Qué hacer' for x in t.textos()):
-    _, (x, y) = t.espera('Se abre sin desbloquear', '')
-    t.shell(f'input swipe {x} {y} {x} {y + 500} 300')  # despliega el aviso
-    time.sleep(1)
+if 'Qué hacer' not in t.textos():
+    t.despliega('Se abre sin desbloquear')
 t.toca('^Qué hacer$')
 t.espera('¿Qué pasa\\?')
 t.comprueba(t.bloqueado(), 'Al abrir la emergencia se desbloqueó el teléfono')

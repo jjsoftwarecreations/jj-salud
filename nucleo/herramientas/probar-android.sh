@@ -19,7 +19,7 @@ printf 'android_merged_manifest=%s\nandroid_resource_apk=%s\nandroid_merged_asse
 
 CARPETAS=("$AQUI/androidx-minimo" "$AQUI/pruebas"); [ -d "$APP/android/pruebas" ] && CARPETAS+=("$APP/android/pruebas")
 RUTA="$T:$APP/build/android/clases:$LIBS/*:$PLATAFORMA"
-javac -nowarn -Xlint:none -encoding UTF-8 -cp "$RUTA" -d "$T" $(find "${CARPETAS[@]}" -name '*.java')
+javac -nowarn -Xlint:none --release 17 -encoding UTF-8 -cp "$RUTA" -d "$T" $(find "${CARPETAS[@]}" -name '*.java')
 
 ABRIR=(); for p in lang util io net nio text; do ABRIR+=(--add-opens "java.base/java.$p=ALL-UNNAMED"); done
 # Con ROBOLECTRIC=carpeta usa el Android que ya esté ahí; si no, lo baja de Maven la primera vez.
