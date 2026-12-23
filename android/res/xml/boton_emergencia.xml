@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android" android:description="@string/boton_descripcion"
+    android:initialLayout="@layout/boton_emergencia" android:minHeight="50dp" android:minWidth="90dp" android:minResizeHeight="40dp"
+    android:minResizeWidth="40dp" android:previewImage="@drawable/ic_sirena" android:resizeMode="horizontal|vertical" android:updatePeriodMillis="0" android:widgetCategory="home_screen" />

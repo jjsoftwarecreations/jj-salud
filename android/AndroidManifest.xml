@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.jjsoftwarecreations.salud"
+    android:versionCode="1" android:versionName="1.0">
+    <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34" />
+
+    <!-- Cámara, avisos, alarmas, pantalla completa, arranque, vibrar y huella. No está INTERNET, y no hace falta. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+
+    <application android:allowBackup="false" android:dataExtractionRules="@xml/sin_copias" android:fullBackupContent="false"
+        android:icon="@mipmap/ic_launcher" android:label="@string/app" android:theme="@style/Tema" android:usesCleartextTraffic="false">
+
+        <activity android:name="com.jjsoftwarecreations.nucleo.Principal" android:exported="true" android:launchMode="singleTask"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density"
+            android:screenOrientation="portrait" android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/atajos" />
+        </activity>
+
+        <!-- La emergencia y la tarjeta, con el teléfono bloqueado. Es otra ventana: a la historia no llega. -->
+        <activity android:name="com.jjsoftwarecreations.nucleo.EmergenciaActivity" android:exported="false" android:excludeFromRecents="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density"
+            android:launchMode="singleInstance" android:taskAffinity="" android:screenOrientation="portrait" />
+
+        <activity android:name="com.jjsoftwarecreations.nucleo.AvisoActivity" android:exported="false" android:excludeFromRecents="true"
+            android:launchMode="singleInstance" android:taskAffinity="" android:directBootAware="true" android:screenOrientation="portrait" />
+
+        <receiver android:name="com.jjsoftwarecreations.nucleo.ReceptorAviso" android:exported="false" android:directBootAware="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
+        <receiver android:name="com.jjsoftwarecreations.nucleo.BotonEmergencia" android:exported="false" android:label="@string/emergencia">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/boton_emergencia" />
+        </receiver>
+
+        <provider android:name="com.jjsoftwarecreations.nucleo.Compartidos" android:authorities="com.jjsoftwarecreations.salud.compartidos"
+            android:exported="false" android:grantUriPermissions="true" />
+    </application>
+</manifest>

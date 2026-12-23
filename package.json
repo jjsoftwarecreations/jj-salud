@@ -1,0 +1,30 @@
+{
+  "name": "jj-salud",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Historia clínica, recetas con alarma y primeros auxilios para la familia, en Android y sin internet",
+  "scripts": {
+    "armar": "node nucleo/herramientas/armar-www.mjs . build/www",
+    "sitio": "node nucleo/herramientas/armar-sitio.mjs .",
+    "pretest": "npm run armar",
+    "test": "node --test nucleo/pruebas/*.test.js pruebas/*.test.js",
+    "lint": "eslint .",
+    "guias": "node herramientas/guias.mjs build/guias.pdf",
+    "apk": "bash nucleo/herramientas/armar-apk.sh . JJ_Salud",
+    "prueba:android": "bash nucleo/herramientas/probar-android.sh ."
+  },
+  "dependencies": {
+    "@noble/hashes": "^2.5.1",
+    "@scure/bip39": "^2.5.0",
+    "qrcode-generator": "^2.0.4"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@phosphor-icons/core": "^2.1.1",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
+    "playwright-core": "^1.66.1"
+  }
+}

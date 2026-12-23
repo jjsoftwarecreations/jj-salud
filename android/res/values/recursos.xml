@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app">JJ Salud</string>
+    <string name="emergencia">Emergencia</string>
+    <string name="boton_descripcion">El botón rojo: qué hacer en una emergencia, sin clave</string>
+    <color name="icono_fondo">#1450E0</color>
+    <color name="aviso">#1450E0</color>
+    <color name="emergencia">#D0021B</color>
+    <color name="alarma_fondo">#1450E0</color>
+    <color name="alarma_tinta">#FFFFFF</color>
+    <color name="alarma_boton">#FFFFFF</color>
+    <color name="alarma_boton_tinta">#1450E0</color>
+    <style name="Tema" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@android:color/white</item>
+        <item name="android:statusBarColor">@android:color/white</item>
+        <item name="android:navigationBarColor">@android:color/white</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:colorAccent">#1450E0</item>
+    </style>
+</resources>

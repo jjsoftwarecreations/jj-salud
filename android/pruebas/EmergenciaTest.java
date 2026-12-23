@@ -1,0 +1,178 @@
+package com.jjsoftwarecreations.nucleo;
+
+import static com.jjsoftwarecreations.nucleo.Aparato.CASA;
+import static com.jjsoftwarecreations.nucleo.Aparato.b;
+import static com.jjsoftwarecreations.nucleo.Aparato.pide;
+import static com.jjsoftwarecreations.nucleo.Aparato.privado;
+import static org.junit.Assert.assertArrayEquals;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
+
+import android.app.AlarmManager;
+import android.app.Application;
+import android.app.KeyguardManager;
+import android.app.Notification;
+import android.app.NotificationManager;
+import android.content.Intent;
+import android.os.Looper;
+import android.service.notification.StatusBarNotification;
+
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.Shadows;
+import org.robolectric.android.controller.ActivityController;
+import org.robolectric.annotation.Config;
+
+import java.time.Duration;
+
+/** Lo propio de JJ Salud: la emergencia abre con el teléfono bloqueado, y desde ahí no se llega a la historia. */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34)
+public class EmergenciaTest {
+    private final byte[] clave = Cofre.azar(32), palabras = Cofre.azar(32);
+    private Application app;
+
+    @Before
+    public void conHistoria() throws Exception {
+        app = Aparato.limpio();
+        Cofre c = Cofre.de(app);
+        c.estrenar(clave, palabras);
+        c.guardar("cerrada", "datos.json", b("historia privada"));
+        c.guardar("cerrada", "receta.jpg", new byte[] {7, 7});
+        c.guardar("abierta", "abierto.json", b("la tarjeta"));
+    }
+
+    private interface Intento {
+        void hacer() throws Exception;
+    }
+
+    private static void rechaza(String que, Intento i) throws Exception {
+        try {
+            i.hacer();
+        } catch (Cofre.Cerrado bien) {
+            return;
+        }
+        fail("se pudo: " + que);
+    }
+
+    @Test
+    public void desdeLaPantallaDeBloqueoNoSeLlegaALaHistoria() throws Exception {
+        // La app está abierta por detrás, con la zona cerrada recién destrancada: el peor caso.
+        Principal dueno = Robolectric.buildActivity(Principal.class).setup().get();
+        assertEquals(200, pide(dueno, CASA + "datos/cerrada/receta.jpg").getStatusCode());
+
+        ActivityController<EmergenciaActivity> control = Robolectric.buildActivity(EmergenciaActivity.class).setup();
+        EmergenciaActivity e = control.get();
+        final Telefono t = privado(e, "telefono");
+        assertTrue(t.soloEmergencia());
+        assertFalse(t.abierto());
+        assertEquals("la tarjeta", t.leer("abierta", "abierto.json"));
+        assertEquals(200, pide(e, CASA + "index.html").getStatusCode());
+        assertEquals(404, pide(e, CASA + "datos/cerrada/receta.jpg").getStatusCode());
+        assertEquals(404, pide(e, CASA + "pdf/cerrada/receta.jpg/0").getStatusCode());
+
+        rechaza("leer", () -> t.leer("cerrada", "datos.json"));
+        rechaza("ver la lista", () -> t.lista("cerrada"));
+        rechaza("borrar", () -> t.borrar("cerrada", "datos.json"));
+        rechaza("contar hojas", () -> t.hojas("cerrada", "receta.jpg"));
+        rechaza("probar claves", () -> t.abrirCon("clave", Telefono.b64(clave)));
+        rechaza("cambiar la clave", () -> t.cambiarLlave("clave", Telefono.b64(palabras)));
+        rechaza("ver las copias", t::copias);
+        rechaza("volver a una copia", () -> t.volverACopia("1"));
+        rechaza("vaciar", t::vaciar);
+        rechaza("quitar la huella", t::sinHuella);
+        assertEquals("cerrado", t.guardar("cerrada", "datos.json", "pisado"));
+        assertEquals("cerrado", t.programar("[]"));
+
+        // Cerrar la emergencia no cierra la app de su dueño, que sigue donde estaba.
+        control.pause().stop().destroy();
+        assertTrue(Cofre.de(app).abierto());
+        assertArrayEquals(b("historia privada"), Cofre.de(app).leer("cerrada", "datos.json"));
+    }
+
+    @Test
+    public void elAvisoDeLaPantallaDeBloqueoAbreLasTresCosasYVuelveAlReiniciar() throws Exception {
+        Telefono t = privado(Robolectric.buildActivity(Principal.class).setup().get(), "telefono");
+        NotificationManager n = app.getSystemService(NotificationManager.class);
+        t.avisoFijo(true);
+        n.cancelAll();
+        new ReceptorAviso().onReceive(app, new Intent(Intent.ACTION_BOOT_COMPLETED));
+
+        StatusBarNotification[] l = n.getActiveNotifications();
+        assertEquals(1, l.length);
+        Notification a = l[0].getNotification();
+        assertEquals(Notification.VISIBILITY_PUBLIC, a.visibility);
+        assertTrue((a.flags & Notification.FLAG_ONGOING_EVENT) != 0);
+        assertEquals(3, a.actions.length);
+
+        String[] textos = {"Qué hacer", "911", "Tarjeta"}, destinos = {"emergencia", "911", "tarjeta"};
+        for (int i = 0; i < 3; i++) {
+            assertEquals(textos[i], a.actions[i].title.toString());
+            a.actions[i].actionIntent.send();
+            Intent abre = Shadows.shadowOf(app).getNextStartedActivity();
+            assertEquals(EmergenciaActivity.class.getName(), abre.getComponent().getClassName());
+            assertEquals(destinos[i], abre.getStringExtra("ir"));
+        }
+        t.avisoFijo(false);
+        assertEquals(0, n.getActiveNotifications().length);
+    }
+
+    @Test
+    public void bloqueadoEl911AbreElMarcadorDeEmergencia() throws Exception {
+        Shadows.shadowOf(app.getSystemService(KeyguardManager.class)).setKeyguardLocked(true);
+        EmergenciaActivity e = Robolectric.buildActivity(EmergenciaActivity.class).setup().get();
+        Telefono t = privado(e, "telefono");
+        assertTrue(t.bloqueado());
+        t.llamar("911");
+        Intent i = Shadows.shadowOf(e).getNextStartedActivity();
+        assertNotNull(i);
+        assertEquals("el marcador que Android abre sin desbloquear", "android.intent.action.DIAL_EMERGENCY", i.getAction());
+        assertEquals("tel:911", i.getDataString());
+
+        Shadows.shadowOf(app.getSystemService(KeyguardManager.class)).setKeyguardLocked(false);
+        t.llamar("911");
+        assertEquals("desbloqueado, el marcador normal: la llamada la aprieta la persona", Intent.ACTION_DIAL, Shadows.shadowOf(e).getNextStartedActivity().getAction());
+    }
+
+    @Test
+    public void laHistoriaSeCierraALosDosMinutosDeSalir() throws Exception {
+        ActivityController<Principal> p = Robolectric.buildActivity(Principal.class).setup();
+        assertTrue(Cofre.de(app).abierto());
+
+        p.pause().stop();
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(90));
+        assertTrue("volver antes no pide la clave", Cofre.de(app).abierto());
+        p.restart().resume();
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMinutes(10));
+        assertTrue("en uso no se cierra", Cofre.de(app).abierto());
+
+        p.pause().stop();
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(121));
+        assertFalse(Cofre.de(app).abierto());
+        assertTrue(Cofre.de(app).abrir("clave", clave));
+        assertArrayEquals(b("historia privada"), Cofre.de(app).leer("cerrada", "datos.json"));
+    }
+
+    @Test
+    public void vaciarNoDejaNada() throws Exception {
+        Telefono t = privado(Robolectric.buildActivity(Principal.class).setup().get(), "telefono");
+        t.avisoFijo(true);
+        t.programar("[{\"id\":\"t-1\",\"cuando\":" + (Reloj.fijada + 60_000) + ",\"titulo\":\"Rosa, 1 cápsula\",\"si\":\"Tomada\"}]");
+        assertNotNull(app.getSystemService(AlarmManager.class).getNextAlarmClock());
+        Copias.hacer(app);
+
+        t.vaciar();
+        assertFalse(t.tieneClave());
+        assertNull(t.leer("abierta", "abierto.json"));
+        assertNull(app.getSystemService(AlarmManager.class).getNextAlarmClock());
+        assertEquals(0, app.getSystemService(NotificationManager.class).getActiveNotifications().length);
+        assertEquals("[]", Copias.lista(app));
+    }
+}

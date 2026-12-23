@@ -1,0 +1,46 @@
+/** De dónde sale cada paso. La clave se escribe en `fuentes: [...]`; la app muestra el nombre y el enlace. */
+const f = (de, titulo, url) => ({ de, titulo, url });
+
+/** Cuándo se leyeron. Las guías cambian: al año, la app avisa que toca actualizarlas. */
+export const LEIDAS = '2026-12-22';
+
+export const FUENTES = {
+  ahaAtoro: f('Asociación Americana del Corazón', 'Guías de 2025: atoramiento', 'https://www.heart.org/en/affiliates/updated-cpr-guidelines-aim-to-save-more-lives'),
+  ahaCambios: f('Asociación Americana del Corazón', 'Qué cambió en 2025', 'https://newsroom.heart.org/news/updated-cpr-guidelines-tackle-choking-response-opioid-related-emergencies-and-a-revised-chain-of-survival'),
+  ahaRcp: f('Universidad de California en Davis', 'RCP según las guías de 2025', 'https://health.ucdavis.edu/cppn/documents/classes/cpr/Summary-of-CPR.pdf'),
+  medlineAtoro: f('MedlinePlus', 'Atoramiento en adultos y niños', 'https://medlineplus.gov/ency/article/000049.htm'),
+  medlineAtoroBebe: f('MedlinePlus', 'Atoramiento en bebés', 'https://medlineplus.gov/ency/article/000048.htm'),
+  mayoAtoro: f('Mayo Clinic', 'Atoramiento: primeros auxilios', 'https://www.mayoclinic.org/health/first-aid-choking/FA00025/METHOD=print'),
+  msdAtoro: f('Manual MSD', 'Atoramiento', 'https://www.msdmanuals.com/en-gb/home/injuries-and-poisoning/first-aid/choking'),
+  clevelandAtoro: f('Cleveland Clinic', 'Atoramiento', 'https://my.clevelandclinic.org/health/diseases/choking'),
+  cruzRojaResponde: f('Cruz Roja Americana', 'Persona que no responde', 'https://www.redcross.org/take-a-class/resources/learn-first-aid/unresponsive-and-breathing-person'),
+  cruzRojaRcp: f('Cruz Roja Británica', 'No responde y no respira', 'https://www.redcross.org.uk/first-aid/learn-first-aid/unresponsive-and-not-breathing'),
+  nhsRcpNinos: f('NHS, Reino Unido', 'Reanimar a un niño o a un bebé', 'https://www.nhs.uk/conditions/baby/first-aid-and-safety/first-aid/how-to-resuscitate-a-child/'),
+  healthdirectRcp: f('Healthdirect, Australia', 'RCP paso a paso', 'https://www.healthdirect.gov.au/cpr'),
+  nhsInform: f('NHS Escocia', 'Primeros auxilios', 'https://nhsinform.scot/tests-and-treatments/emergencies/first-aid'),
+  cdcConvulsion: f('CDC, Estados Unidos', 'Primeros auxilios en una convulsión', 'https://www.cdc.gov/epilepsy/first-aid-for-seizures/index.html'),
+  nhsCabeza: f('NHS, Reino Unido', 'Golpe en la cabeza', 'https://www.nhs.uk/conditions/head-injury-and-concussion/'),
+  nhsQuemadura: f('NHS, Reino Unido', 'Quemaduras', 'https://www.nhs.uk/conditions/burns-and-scalds/'),
+  nhsAnafilaxia: f('NHS, Reino Unido', 'Reacción alérgica grave', 'https://www.nhs.uk/conditions/anaphylaxis/'),
+  nhsNariz: f('NHS, Reino Unido', 'Sangrado de nariz', 'https://www.nhs.uk/conditions/nosebleed/'),
+  mspToxicologia: f('Ministerio de Salud Pública del Ecuador', 'Gaceta de intoxicaciones, 2021', 'https://www.salud.gob.ec/wp-content/uploads/2021/06/GACETA-INTOXICACIONES-SEM-21.pdf'),
+  galesCabeza: f('NHS Gales', 'Dolor de cabeza', 'https://111.wales.nhs.uk/headache/'),
+  nhsDiarrea: f('NHS, Reino Unido', 'Diarrea y vómito', 'https://www.nhs.uk/conditions/diarrhoea-and-vomiting/'),
+  devonDiarrea: f('NHS Royal Devon', 'Más de 24 horas con vómito y diarrea', 'https://www.royaldevon.nhs.uk/news/keep-hydrated-stay-well/'),
+  omsSuero: f('Organización Mundial de la Salud', 'Suero oral en casa', 'https://applications.emro.who.int/docs/WHOEMCSR594E-eng.pdf'),
+  nhsDeshidratacion: f('NHS, Reino Unido', 'Deshidratación', 'https://www.nhs.uk/conditions/Dehydration/'),
+  hseDeshidratacion: f('HSE, Irlanda', 'Deshidratación', 'https://www.hse.ie/conditions/dehydration/'),
+  nhsFiebre: f('NHS, Reino Unido', 'Fiebre en adultos', 'https://www.nhs.uk/symptoms/fever-in-adults'),
+  healthdirectFiebre: f('Healthdirect, Australia', 'Fiebre', 'https://www.healthdirect.gov.au/amp/article/fever'),
+  cdcDengue: f('CDC, Estados Unidos', 'Señales de alarma del dengue', 'https://www.cdc.gov/dengue/es/signs-symptoms/sintomas-del-dengue-y-pruebas-de-deteccion.html'),
+  cdcDengueMedicinas: f('CDC, Estados Unidos', 'Dengue: qué medicinas no', 'https://www.cdc.gov/dengue/es/healthcare-providers/treatment.html'),
+  opsDengue: f('Organización Panamericana de la Salud', 'Señales de alarma del dengue', 'https://paho.org/sites/default/files/2024-02/2023-cde-posters-dengue-signs-printing-es.pdf'),
+  nhsResfriado: f('NHS, Reino Unido', 'Resfriado', 'https://www.nhs.uk/conditions/common-cold'),
+  nhsAntigripales: f('NHS, Reino Unido', 'Medicinas para la gripe', 'https://www.nhs.uk/conditions/common-cold/treatment/cold-and-flu-medicines/'),
+  nhsGarganta: f('NHS, Reino Unido', 'Dolor de garganta', 'https://www.nhs.uk/conditions/sore-throat/'),
+  nhsAcidez: f('NHS, Reino Unido', 'Acidez y reflujo', 'https://www.nhs.uk/conditions/heartburn-and-acid-reflux/'),
+  healthdirectAcidez: f('Healthdirect, Australia', 'Acidez, y cuándo es el corazón', 'https://www.healthdirect.gov.au/amp/article/heartburn'),
+  nhsTorcedura: f('NHS, Reino Unido', 'Torceduras y tirones', 'https://www.nhs.uk/conditions/sprains-and-strains/'),
+  ocuBotiquin: f('OCU, España', 'Lista del botiquín de casa', 'https://www.ocu.org/salud/medicamentos/informe/lista-botiquin-domestico'),
+  cunBotiquin: f('Clínica Universidad de Navarra', 'Botiquín y medicinas, por separado', 'https://www.cun.es/chequeos-salud/vida-sana/consejos-salud/botiquin'),
+};
