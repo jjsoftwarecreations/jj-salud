@@ -1,0 +1,9 @@
+node_modules/
+build/
+dist/
+capturas/
+__pycache__/
+*.apk
+*.jks
+*.clave
+.no-publicar
