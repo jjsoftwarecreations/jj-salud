@@ -104,7 +104,8 @@ class Telefono:
         """Termina con una foto, los errores del teléfono y por qué Android cerró la app, si la cerró."""
         self.foto('fallo')
         cierre = self.shell(f'dumpsys activity exit-info {self.paquete}', seguro=False)
-        print(self.shell('logcat -d -b crash | tail -60'), self.shell('logcat -d | grep -iE "chromium|jjsoftware" | tail -40', seguro=False), cierre, sep='\n')
+        print(self.shell('logcat -d -b crash | tail -60'), self.shell('logcat -d | grep -iE "chromium|jjsoftware" | tail -40', seguro=False),
+              self.shell('logcat -d -s ActivityTaskManager | tail -25', seguro=False), cierre, sep='\n')
         if 'DEPENDENCY DIED' in cierre and 'REPETIDA' not in os.environ:
             # En un emulador nuevo, los servicios de Google se actualizan solos y Android cierra las apps que los usan.
             print(f'{problema}\nAndroid cerró la app al reiniciar los servicios de Google: se prueba de nuevo.', flush=True)
@@ -112,6 +113,14 @@ class Telefono:
             os.environ['REPETIDA'] = '1'
             os.execv(sys.executable, [sys.executable, *sys.argv])
         sys.exit(problema)
+
+    def espera_arriba(self, patron, segundos=20):
+        """Hasta que al frente quede una ventana que calce con `patron`."""
+        limite = time.monotonic() + segundos
+        while not re.search(patron, self.arriba()):
+            if time.monotonic() > limite:
+                self.falla(f'No se abrió «{patron}». Al frente: {self.arriba()}')
+            time.sleep(0.5)
 
     def comprueba(self, bien, problema):
         if not bien:
