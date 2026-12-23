@@ -69,7 +69,6 @@ function atender() {
   const x = puente.pedido();
   if (!x?.ir) return;
   const [p, id] = String(x.ir).split('/');
-  if (p === '911') { marco.ir('emergencia', {}, { limpio: true }); return void acciones.llamar911(); }
   if (!pantallas[p]) return;
   if (abierta()) {
     const de = { receta: 'recetas', visita: 'visitas', mejoro: 'malestares' }[p], f = de && base.uno(de, id);

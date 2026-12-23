@@ -152,15 +152,6 @@ class Telefono:
         time.sleep(1)
         self.tecla('ENTER')
 
-    def despliega(self, texto):
-        """Abre el aviso que dice `texto`, para que se vean sus botones."""
-        _, (_, y) = self.espera(texto)
-        flechas = [c for _, t, c in self.en_pantalla() if t == 'Expand']
-        if flechas:
-            x, y = min(flechas, key=lambda c: abs(c[1] - y))
-            self.shell(f'input tap {x} {y}')
-            time.sleep(1)
-
     # ---- bloquear, reiniciar y mover el reloj
 
     def poner_pin(self, pin='1234'):

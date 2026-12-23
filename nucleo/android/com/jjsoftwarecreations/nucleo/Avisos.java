@@ -62,8 +62,7 @@ final class Avisos {
             return;
         }
         n.notify(id, 2, base(c, a, PENDIENTE).setOngoing(true).setContentIntent(pantalla(c, id))
-                .addAction(accion(c, a, "si", a.optString("si"))).addAction(accion(c, a, "luego", "En 10 minutos"))
-                .addAction(new Notification.Action.Builder(null, a.optString("no", "No"), pantalla(c, id)).build()).build());
+                .addAction(accion(c, a, "si", a.optString("si"))).addAction(accion(c, a, "luego", "En 10 minutos")).build());
         Notification suena = base(c, a, ALARMA).setCategory(Notification.CATEGORY_ALARM).setTimeoutAfter(SUENA_POR)
                 .setContentIntent(pantalla(c, id)).setFullScreenIntent(pantalla(c, id), true)
                 .addAction(accion(c, a, "si", a.optString("si"))).addAction(accion(c, a, "luego", "En 10 minutos")).build();
@@ -112,7 +111,10 @@ final class Avisos {
         return PendingIntent.getActivity(c, 0, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
-    /** El aviso que se queda en la pantalla de bloqueo: abre las guías, la tarjeta y el 911 sin desbloquear. */
+    /**
+     * El aviso que se queda en la pantalla de bloqueo y abre las guías, el 911 y la tarjeta sin desbloquear. Se toca
+     * entero, sin botones: al apretar un botón que abre una pantalla, Android pide el PIN.
+     */
     static void fijo(Context c, boolean si) {
         c.createDeviceProtectedStorageContext().getSharedPreferences("aviso", 0).edit().putBoolean("fijo", si).apply();
         ponerFijo(c);
@@ -127,23 +129,15 @@ final class Avisos {
             return;
         }
         n.createNotificationChannel(callado(FIJO, "Emergencia en la pantalla de bloqueo"));
+        Intent abre = new Intent(c, EmergenciaActivity.class).setData(Uri.parse("app:emergencia")).putExtra("ir", "emergencia")
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         n.notify("fijo", 1, new Notification.Builder(c, FIJO)
                 .setSmallIcon(c.getResources().getIdentifier("ic_aviso", "drawable", c.getPackageName()))
                 .setColor(c.getColor(c.getResources().getIdentifier("emergencia", "color", c.getPackageName())))
-                .setContentTitle("Emergencia").setContentText("Se abre sin desbloquear").setOngoing(true).setShowWhen(false)
-                .setVisibility(Notification.VISIBILITY_PUBLIC).setCategory(Notification.CATEGORY_STATUS)
-                .setContentIntent(emergencia(c, "emergencia")).addAction(accionFija(c, "Qué hacer", "emergencia"))
-                .addAction(accionFija(c, "911", "911")).addAction(accionFija(c, "Tarjeta", "tarjeta")).build());
-    }
-
-    private static Notification.Action accionFija(Context c, String texto, String ir) {
-        return new Notification.Action.Builder(null, texto, emergencia(c, ir)).build();
-    }
-
-    private static PendingIntent emergencia(Context c, String ir) {
-        Intent i = new Intent(c, EmergenciaActivity.class).setData(Uri.parse("app:" + ir)).putExtra("ir", ir)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        return PendingIntent.getActivity(c, 0, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                .setContentTitle("¿Emergencia? Toca aquí").setContentText("Qué hacer y el 911, sin desbloquear")
+                .setOngoing(true).setShowWhen(false).setVisibility(Notification.VISIBILITY_PUBLIC)
+                .setCategory(Notification.CATEGORY_STATUS).setContentIntent(PendingIntent.getActivity(c, 0, abre,
+                        PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE)).build());
     }
 
     /** Qué le falta al teléfono para que una alarma suene siempre. */

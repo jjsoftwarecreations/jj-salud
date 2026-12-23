@@ -103,7 +103,7 @@ public class EmergenciaTest {
     }
 
     @Test
-    public void elAvisoDeLaPantallaDeBloqueoAbreLasTresCosasYVuelveAlReiniciar() throws Exception {
+    public void elAvisoDeLaPantallaDeBloqueoAbreSinPinYVuelveAlReiniciar() throws Exception {
         Telefono t = privado(Robolectric.buildActivity(Principal.class).setup().get(), "telefono");
         NotificationManager n = app.getSystemService(NotificationManager.class);
         t.avisoFijo(true);
@@ -118,16 +118,12 @@ public class EmergenciaTest {
         Notification a = l[0].getNotification();
         assertEquals(Notification.VISIBILITY_PUBLIC, a.visibility);
         assertTrue((a.flags & Notification.FLAG_ONGOING_EVENT) != 0);
-        assertEquals(3, a.actions.length);
+        assertNull("un botón que abre una pantalla pide el PIN: se toca el aviso entero", a.actions);
 
-        String[] textos = {"Qué hacer", "911", "Tarjeta"}, destinos = {"emergencia", "911", "tarjeta"};
-        for (int i = 0; i < 3; i++) {
-            assertEquals(textos[i], a.actions[i].title.toString());
-            a.actions[i].actionIntent.send();
-            Intent abre = Shadows.shadowOf(app).getNextStartedActivity();
-            assertEquals(EmergenciaActivity.class.getName(), abre.getComponent().getClassName());
-            assertEquals(destinos[i], abre.getStringExtra("ir"));
-        }
+        a.contentIntent.send();
+        Intent abre = Shadows.shadowOf(app).getNextStartedActivity();
+        assertEquals(EmergenciaActivity.class.getName(), abre.getComponent().getClassName());
+        assertEquals("emergencia", abre.getStringExtra("ir"));
         ActivityInfo ventana = app.getPackageManager().getActivityInfo(new ComponentName(app, EmergenciaActivity.class), 0);
         assertTrue("sin esto, Android pide el PIN antes de abrirla", (ventana.flags & SE_VE_BLOQUEADO) != 0);
         t.avisoFijo(false);

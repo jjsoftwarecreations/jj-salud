@@ -19,6 +19,7 @@ Lo que hubo que decidir al construirla, y por qué quedó así.
 - **La aspirina se pregunta al 911.** La app no la ofrece por su cuenta.
 - **El 911 no se marca solo.** Android no deja que una app llame a emergencias: el número queda puesto y la persona aprieta llamar.
 - **Después de encender el teléfono, la emergencia abre desde el primer desbloqueo.** Antes de eso Android no presta el almacenamiento, así que el aviso no aparece hasta entonces.
+- **Ese aviso no lleva botones: se toca entero.** Al apretar un botón que abre una pantalla, Android pide el PIN; al tocar el aviso, no.
 - **Lo que se queda en la pantalla de bloqueo no suena, pero tampoco es «silencioso»:** a esos avisos, muchos teléfonos los esconden de ahí.
 
 ## A quién se manda a consultar antes
