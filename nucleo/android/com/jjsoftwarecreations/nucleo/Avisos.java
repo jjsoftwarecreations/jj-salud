@@ -10,6 +10,7 @@ import android.media.AudioAttributes;
 import android.media.RingtoneManager;
 import android.net.Uri;
 import android.os.Build;
+import android.os.UserManager;
 import android.provider.Settings;
 
 import org.json.JSONArray;
@@ -19,7 +20,8 @@ import org.json.JSONObject;
 final class Avisos {
     private static final String ALARMA = "alarma";
     private static final String AVISO = "aviso";
-    private static final String PENDIENTE = "pendiente";
+    private static final String PENDIENTE = "sin_contestar";
+    private static final String FIJO = "bloqueo";
     private static final long SUENA_POR = 60_000L;
 
     private Avisos() { }
@@ -34,11 +36,20 @@ final class Avisos {
         alarma.setVibrationPattern(new long[] {0, 600, 400, 600, 1200});
         alarma.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
         NotificationChannel aviso = new NotificationChannel(AVISO, "Recordatorios", NotificationManager.IMPORTANCE_DEFAULT);
-        NotificationChannel pendiente = new NotificationChannel(PENDIENTE, "Sin contestar", NotificationManager.IMPORTANCE_LOW);
-        pendiente.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
         n.createNotificationChannel(alarma);
         n.createNotificationChannel(aviso);
-        n.createNotificationChannel(pendiente);
+        n.createNotificationChannel(callado(PENDIENTE, "Sin contestar"));
+        for (String viejo : new String[] {"pendiente", "emergencia"}) n.deleteNotificationChannel(viejo);
+    }
+
+    /** No suena ni vibra, pero no es «silencioso»: a esos, muchos teléfonos los esconden de la pantalla de bloqueo. */
+    private static NotificationChannel callado(String id, String nombre) {
+        NotificationChannel x = new NotificationChannel(id, nombre, NotificationManager.IMPORTANCE_DEFAULT);
+        x.setSound(null, null);
+        x.enableVibration(false);
+        x.setShowBadge(false);
+        x.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+        return x;
     }
 
     /** Con `contesta`, suena como alarma y pide respuesta. Si no, es un recordatorio de una sola vez. */
@@ -97,8 +108,7 @@ final class Avisos {
     }
 
     private static PendingIntent abrirApp(Context c, JSONObject a) {
-        Intent i = c.getPackageManager().getLaunchIntentForPackage(c.getPackageName());
-        i.setData(Uri.parse("app:" + Uri.encode(a.optString("ir")))).putExtra("ir", a.optString("ir"));
+        Intent i = Principal.intento(c).setData(Uri.parse("app:" + Uri.encode(a.optString("ir")))).putExtra("ir", a.optString("ir"));
         return PendingIntent.getActivity(c, 0, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
@@ -108,17 +118,16 @@ final class Avisos {
         ponerFijo(c);
     }
 
+    /** Recién encendido el teléfono no se pone: hasta el primer desbloqueo, Android no deja abrir esa pantalla. */
     static void ponerFijo(Context c) {
+        if (!c.getSystemService(UserManager.class).isUserUnlocked()) return;
         NotificationManager n = c.getSystemService(NotificationManager.class);
         if (!c.createDeviceProtectedStorageContext().getSharedPreferences("aviso", 0).getBoolean("fijo", false)) {
             n.cancel("fijo", 1);
             return;
         }
-        NotificationChannel canal = new NotificationChannel("emergencia", "Emergencia en la pantalla de bloqueo", NotificationManager.IMPORTANCE_LOW);
-        canal.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
-        canal.setShowBadge(false);
-        n.createNotificationChannel(canal);
-        n.notify("fijo", 1, new Notification.Builder(c, "emergencia")
+        n.createNotificationChannel(callado(FIJO, "Emergencia en la pantalla de bloqueo"));
+        n.notify("fijo", 1, new Notification.Builder(c, FIJO)
                 .setSmallIcon(c.getResources().getIdentifier("ic_aviso", "drawable", c.getPackageName()))
                 .setColor(c.getColor(c.getResources().getIdentifier("emergencia", "color", c.getPackageName())))
                 .setContentTitle("Emergencia").setContentText("Se abre sin desbloquear").setOngoing(true).setShowWhen(false)

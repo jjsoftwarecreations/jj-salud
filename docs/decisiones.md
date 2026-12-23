@@ -10,6 +10,7 @@ Lo que hubo que decidir al construirla, y por qué quedó así.
 - **Con menores de 12 años no calcula.** Guarda lo que recetó el pediatra, con su alarma, y nada más.
 - **Las cantidades van en centésimas,** para que media tableta sea un número entero.
 - **Una caja con historia no se borra: se retira.** Así las tomas viejas siguen diciendo de qué eran.
+- **Si el teléfono se reinicia de madrugada, la alarma suena igual,** aunque nadie lo haya desbloqueado, y tampoco dice qué medicina es.
 
 ## Emergencias
 
@@ -17,7 +18,8 @@ Lo que hubo que decidir al construirla, y por qué quedó así.
 - **Si alguien se atora y deja de responder, el ritmo empieza solo.** En ese momento no se pide otro toque.
 - **La aspirina se pregunta al 911.** La app no la ofrece por su cuenta.
 - **El 911 no se marca solo.** Android no deja que una app llame a emergencias: el número queda puesto y la persona aprieta llamar.
-- **Después de encender el teléfono, la emergencia abre desde el primer desbloqueo.** Antes de eso Android no presta el almacenamiento.
+- **Después de encender el teléfono, la emergencia abre desde el primer desbloqueo.** Antes de eso Android no presta el almacenamiento, así que el aviso no aparece hasta entonces.
+- **Lo que se queda en la pantalla de bloqueo no suena, pero tampoco es «silencioso»:** a esos avisos, muchos teléfonos los esconden de ahí.
 
 ## A quién se manda a consultar antes
 
@@ -38,5 +40,6 @@ Estas edades son criterio propio a partir de las fuentes, y son de lo primero qu
 ## Cómo está hecho
 
 - **Sin Gradle.** El APK sale de las herramientas del SDK en unos segundos.
+- **Sirve con un navegador interno desde la versión 100.** Lo más antiguo que se probó es la 102. Si el del teléfono es más viejo, la app dice cómo actualizarlo.
 - **La versión del navegador es una demostración:** guarda en IndexedDB y sin cifrar.
 - **Las guías envejecen.** La app guarda la fecha en que se leyeron las fuentes y al año pide actualizarlas.

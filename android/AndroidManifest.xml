@@ -30,10 +30,11 @@
         <!-- La emergencia y la tarjeta, con el teléfono bloqueado. Es otra ventana: a la historia no llega. -->
         <activity android:name="com.jjsoftwarecreations.nucleo.EmergenciaActivity" android:exported="false" android:excludeFromRecents="true"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density"
-            android:launchMode="singleInstance" android:taskAffinity="" android:screenOrientation="portrait" />
+            android:launchMode="singleInstance" android:taskAffinity="" android:showWhenLocked="true" android:screenOrientation="portrait" />
 
         <activity android:name="com.jjsoftwarecreations.nucleo.AvisoActivity" android:exported="false" android:excludeFromRecents="true"
-            android:launchMode="singleInstance" android:taskAffinity="" android:directBootAware="true" android:screenOrientation="portrait" />
+            android:launchMode="singleInstance" android:taskAffinity="" android:directBootAware="true" android:showWhenLocked="true"
+            android:turnScreenOn="true" android:screenOrientation="portrait" />
 
         <receiver android:name="com.jjsoftwarecreations.nucleo.ReceptorAviso" android:exported="false" android:directBootAware="true">
             <intent-filter>

@@ -7,7 +7,8 @@ APP=$(cd "$1" && pwd); NUCLEO=$(cd "$(dirname "$0")/.." && pwd); AQUI=$NUCLEO/an
 unset _JAVA_OPTIONS
 
 SDK=${ANDROID_HOME:-/usr/lib/android-sdk}
-PLATAFORMA=${PLATAFORMA:-$(ls -d "$SDK"/platforms/android-*/ | sort -V | tail -1)android.jar}
+PLATAFORMA=${PLATAFORMA:-$SDK/platforms/android-$(sed -n 's/.*targetSdkVersion="\([0-9]*\)".*/\1/p' "$APP/android/AndroidManifest.xml")/android.jar}
+[ -f "$PLATAFORMA" ] || PLATAFORMA=$(ls -d "$SDK"/platforms/android-*/ | sort -V | tail -1)android.jar
 LIBS=${LIBS:-$APP/build/android-pruebas/libs}
 [ -d "$LIBS" ] || mvn -q -f "$AQUI/pom.xml" dependency:copy-dependencies -DoutputDirectory="$LIBS"
 

@@ -28,6 +28,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      - run: $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-34" > /dev/null
       - run: npm ci && npm run apk
       - name: Permitir la aceleración del emulador
         run: |

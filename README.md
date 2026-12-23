@@ -74,7 +74,7 @@ npm run prueba:android  # la parte de Android, sin teléfono
 - **Del contenido:** cada paso con su fuente. Ninguna pantalla para un bebé propone apretar el abdomen.
 - **De las pantallas:** recorren la app en Chrome como una persona y miden el contraste, el tamaño de la letra y el de los botones.
 - **De Android:** desde la pantalla de bloqueo intentan leer, borrar, vaciar y cambiar la clave, y todo se rechaza.
-- **En un emulador:** con Android 13, 14 y 15 abren la emergencia con el teléfono bloqueado, dejan sonar una medicina, esperan a que la historia se cierre y revisan que en el disco no se lea nada.
+- **En un emulador:** con Android 13, 14 y 15 abren la emergencia y marcan el 911 con el teléfono bloqueado, dejan sonar una medicina, esperan a que la historia se cierre, reinician para que suene la siguiente y revisan que en el disco no se lea nada.
 
 Corren en GitHub Actions. Si pasan, la demostración se publica sola.
 

@@ -1,5 +1,6 @@
 /** Fotos: abrirlas derechas, achicarlas y pasar de píxeles a JPEG. */
-export const abrirImagen = (blob) => createImageBitmap(blob, { imageOrientation: 'from-image' });
+/** Sale derecha sola. No hay que pedirlo: antes de Chrome 112 esa opción tenía otro nombre, y ponerla hacía fallar la foto. */
+export const abrirImagen = (blob) => createImageBitmap(blob);
 
 export function lienzo(ancho, alto) {
   const c = document.createElement('canvas');

@@ -16,6 +16,7 @@ import static org.junit.Assert.fail;
 
 import android.app.AlarmManager;
 import android.app.Application;
+import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.appwidget.AppWidgetManager;
 import android.content.Intent;
@@ -227,6 +228,40 @@ public class EnvolturaTest {
         t.recogidas(3);
         assertEquals("[]", t.notas());
         assertFalse("nada privado en el almacén que se abre sin desbloquear", new File(app.createDeviceProtectedStorageContext().getFilesDir(), "datos.json").exists());
+    }
+
+    @Test
+    public void trasReiniciarLaAlarmaSuenaAunqueNadieDesbloquee() throws Exception {
+        Telefono t = privado(abrir(), "telefono");
+        long h = Reloj.fijada + 60_000;
+        t.programar("[{\"id\":\"t-r-0\",\"cuando\":" + h + ",\"titulo\":\"Luna, 2,5 ml\",\"si\":\"Dada\",\"no\":\"No se la di\"}]");
+        Aparato.apagarYEncender(app);
+        assertNull(app.getPackageManager().getLaunchIntentForPackage(app.getPackageName()));
+        assertNull(app.getSystemService(AlarmManager.class).getNextAlarmClock());
+
+        new ReceptorAviso().onReceive(app, new Intent(Intent.ACTION_LOCKED_BOOT_COMPLETED));
+        assertEquals(h, app.getSystemService(AlarmManager.class).getNextAlarmClock().getTriggerTime());
+        Reloj.fijada = h;
+        new ReceptorAviso().onReceive(app, new Intent(ReceptorAviso.SONAR));
+        assertEquals(2, app.getSystemService(NotificationManager.class).getActiveNotifications().length);
+        Agenda.contestar(app, "t-r-0", "si", "", h + 4000);
+        assertEquals("si", new JSONArray(t.notas()).getJSONObject(1).getString("valor"));
+    }
+
+    /** A los avisos «silenciosos», muchos teléfonos los esconden de la pantalla de bloqueo. */
+    @Test
+    public void loQueQuedaEnLaPantallaDeBloqueoNoSuenaPeroSeVe() throws Exception {
+        Telefono t = privado(abrir(), "telefono");
+        t.avisoFijo(true);
+        Avisos.canales(app);
+        NotificationManager n = app.getSystemService(NotificationManager.class);
+        for (String id : new String[] {"sin_contestar", "bloqueo"}) {
+            NotificationChannel c = n.getNotificationChannel(id);
+            assertEquals(id, NotificationManager.IMPORTANCE_DEFAULT, c.getImportance());
+            assertNull(id, c.getSound());
+            assertFalse(id, c.shouldVibrate());
+        }
+        assertEquals("los de la alarma, los recordatorios y esos dos", 4, n.getNotificationChannels().size());
     }
 
     @Test

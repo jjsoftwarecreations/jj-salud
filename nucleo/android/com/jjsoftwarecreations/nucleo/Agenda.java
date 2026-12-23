@@ -162,8 +162,7 @@ final class Agenda {
             reloj.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, proxima, sonar);
             return;
         }
-        Intent abrir = c.getPackageManager().getLaunchIntentForPackage(c.getPackageName());
-        PendingIntent mostrar = PendingIntent.getActivity(c, 2, abrir, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        PendingIntent mostrar = PendingIntent.getActivity(c, 2, Principal.intento(c), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         reloj.setAlarmClock(new AlarmManager.AlarmClockInfo(proxima, mostrar), sonar);
     }
 

@@ -21,8 +21,7 @@ public final class BotonEmergencia extends AppWidgetProvider {
     }
 
     static PendingIntent abrir(Context c) {
-        Intent i = c.getPackageManager().getLaunchIntentForPackage(c.getPackageName());
-        i.setData(Uri.parse("app:emergencia")).putExtra("ir", "emergencia").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        Intent i = Principal.intento(c).setData(Uri.parse("app:emergencia")).putExtra("ir", "emergencia");
         return PendingIntent.getActivity(c, 3, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 }

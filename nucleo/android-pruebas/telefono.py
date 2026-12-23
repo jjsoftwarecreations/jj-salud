@@ -6,10 +6,19 @@ import subprocess
 import sys
 import time
 import xml.etree.ElementTree as xml
+from datetime import date, timedelta
 from pathlib import Path
 
 NAVEGADOR_MINIMO = 100  # el mismo de nucleo/herramientas/armar-www.mjs
 VENTANA = 'com.jjsoftwarecreations.nucleo'
+PANTALLA = '/data/local/tmp/pantalla.xml'  # /sdcard no existe hasta el primer desbloqueo
+DIAS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo']
+
+
+def dia(mas):
+    """El día de aquí a `mas` días, como lo pide `hora` y como lo titula la app."""
+    d = date.today() + timedelta(days=mas)
+    return d.isoformat(), f'^Hoy, {DIAS[d.weekday()]} {d.day}'
 
 
 class Telefono:
@@ -61,9 +70,9 @@ class Telefono:
 
     def en_pantalla(self):
         """Lo que se lee ahora mismo: (tipo de control, texto, centro)."""
-        self.shell('uiautomator dump /sdcard/pantalla.xml', seguro=False)
+        self.shell(f'uiautomator dump {PANTALLA}', seguro=False)
         try:
-            arbol = xml.fromstring(self.adb('exec-out', 'cat', '/sdcard/pantalla.xml'))
+            arbol = xml.fromstring(self.adb('exec-out', 'cat', PANTALLA))
         except (xml.ParseError, subprocess.CalledProcessError):
             return []
         visto = []
@@ -108,11 +117,18 @@ class Telefono:
         if not bien:
             self.falla(problema)
 
+    def sin_avisos_ajenos(self, visto):
+        """En un emulador recién encendido otras apps se traban, y Android lo anuncia encima de todo: se cierra el aviso."""
+        if any(re.search("isn't responding|keeps stopping", t) and not t.startswith('JJ ') for _, t, _ in visto):
+            for x, y in [centro for _, t, centro in visto if t == 'Close app']:
+                self.shell(f'input tap {x} {y}')
+        return visto
+
     def espera(self, patron, tipo='', segundos=60):
         """El primer texto que calce con `patron`, y su centro."""
         limite = time.monotonic() + segundos
         while True:
-            visto = self.en_pantalla()
+            visto = self.sin_avisos_ajenos(self.en_pantalla())
             for clase, texto, centro in visto:
                 if clase.endswith(tipo) and re.search(patron, texto):
                     return texto, centro
@@ -131,9 +147,9 @@ class Telefono:
     # ---- bloquear, reiniciar y mover el reloj
 
     def poner_pin(self, pin='1234'):
+        """Con el contenido privado oculto, que es como lo tiene mucha gente."""
         self.shell(f'locksettings set-pin {pin}')
-        for x in ('lock_screen_show_notifications', 'lock_screen_allow_private_notifications'):
-            self.shell(f'settings put secure {x} 1')
+        self.shell('settings put secure lock_screen_show_notifications 1; settings put secure lock_screen_allow_private_notifications 0')
         self.pin = pin
 
     def apagar_pantalla(self):
@@ -157,7 +173,7 @@ class Telefono:
         """Pone el reloj en `texto` (AAAA-MM-DD HH:MM:SS), hora de Ecuador."""
         self.shell('settings put global auto_time 0; settings put global auto_time_zone 0')
         self.raiz('setprop persist.sys.timezone America/Guayaquil')
-        self.shell('service call alarm 3 s16 America/Guayaquil', seguro=False)
+        self.shell('cmd alarm set-timezone America/Guayaquil', seguro=False)
         f, h = texto.split()
         a, m, d = f.split('-')
         hh, mm, ss = h.split(':')
@@ -166,6 +182,7 @@ class Telefono:
         time.sleep(1)
 
     def reiniciar(self):
+        """Vuelve con la hora de la computadora y sin desbloquear: después hay que poner la hora otra vez."""
         self.adb('reboot')
         self.adb('wait-for-device')
         limite = time.monotonic() + 240
@@ -175,6 +192,10 @@ class Telefono:
             time.sleep(2)
         time.sleep(8)
 
-    def alarmas(self):
-        """Cuántas alarmas de la app tiene puestas Android."""
-        return len(re.findall(rf'(?:RTC_WAKEUP|RTC|ELAPSED_WAKEUP).*{re.escape(self.paquete)}', self.shell('dumpsys alarm')))
+    def suena_a(self):
+        """La hora de la próxima alarma de la app, según Android, o None."""
+        s = self.shell('dumpsys alarm')
+        for m in re.finditer(rf'Alarm\{{[^}}\n]*{re.escape(self.paquete)}\}}[^\n]*\n(.*?)(?=\n\s*(?:RTC|ELAPSED)\w* #|\Z)', s, re.S):
+            if 'nucleo.SONAR' in m[1] and (h := re.search(r'(?:triggerTime|origWhen|when)=\+?(\d{4}-\d\d-\d\d \d\d:\d\d)', m[1])):
+                return h[1]
+        return None

@@ -17,7 +17,8 @@ export async function servir(carpeta = WWW) {
   return { url: `http://127.0.0.1:${s.address().port}/index.html`, raiz: `http://127.0.0.1:${s.address().port}/`, cerrar: () => s.close() };
 }
 
-export const abrirChrome = (args = []) => chromium.launch({ channel: 'chrome', args: ['--no-sandbox', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', ...args] });
+/** Con NAVEGADOR=ruta usa ese Chromium: así se repiten en uno antiguo, como el de un teléfono que no se actualiza. */
+export const abrirChrome = (args = []) => chromium.launch({ ...(process.env.NAVEGADOR ? { executablePath: process.env.NAVEGADOR } : { channel: 'chrome' }), args: ['--no-sandbox', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', ...args] });
 
 export async function abrirApp(chrome, url, { ahora = '2026-12-22T19:12:00', ejemplo } = {}) {
   const cx = await chrome.newContext({ viewport: { width: 384, height: 784 }, deviceScaleFactor: 2, timezoneId: 'America/Guayaquil', locale: 'es-EC', hasTouch: true, isMobile: true, acceptDownloads: true });

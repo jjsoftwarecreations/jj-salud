@@ -1,7 +1,13 @@
 package com.jjsoftwarecreations.nucleo;
 
+import android.app.AlarmManager;
 import android.app.Application;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.ComponentName;
+import android.content.Intent;
 import android.net.Uri;
+import android.os.UserManager;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
@@ -38,6 +44,15 @@ final class Aparato {
         Field f = Cofre.class.getDeclaredField("uno");
         f.setAccessible(true);
         f.set(null, null);
+    }
+
+    /** Recién encendido y sin desbloquear: ni los datos ni la pantalla principal se pueden usar, y Android olvidó las alarmas. */
+    static void apagarYEncender(Application a) {
+        Shadows.shadowOf(a.getSystemService(UserManager.class)).setUserUnlocked(false);
+        Shadows.shadowOf(a.getPackageManager()).removeActivity(new ComponentName(a, Principal.class));
+        Intent sonar = new Intent(a, ReceptorAviso.class).setAction(ReceptorAviso.SONAR);
+        a.getSystemService(AlarmManager.class).cancel(PendingIntent.getBroadcast(a, 1, sonar, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+        a.getSystemService(NotificationManager.class).cancelAll();
     }
 
     static byte[] b(String s) {

@@ -5,6 +5,8 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
+import android.content.ComponentName;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
@@ -63,6 +65,11 @@ public class Principal extends Activity {
             cerrarZona();
         }
     };
+
+    /** Cómo la abre un aviso. Se la nombra: recién encendido el teléfono, y sin desbloquear, Android no la encuentra buscándola. */
+    static Intent intento(Context c) {
+        return Intent.makeMainActivity(new ComponentName(c, Principal.class)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+    }
 
     /** La ventana que abre el aviso con el teléfono bloqueado solo ve la zona abierta. */
     protected boolean soloEmergencia() {

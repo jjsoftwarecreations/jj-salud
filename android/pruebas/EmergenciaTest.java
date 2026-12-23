@@ -17,8 +17,11 @@ import android.app.Application;
 import android.app.KeyguardManager;
 import android.app.Notification;
 import android.app.NotificationManager;
+import android.content.ComponentName;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
 import android.os.Looper;
+import android.os.UserManager;
 import android.service.notification.StatusBarNotification;
 
 import org.junit.Before;
@@ -36,6 +39,8 @@ import java.time.Duration;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
 public class EmergenciaTest {
+    /** ActivityInfo.FLAG_SHOW_WHEN_LOCKED, que el SDK no publica. */
+    private static final int SE_VE_BLOQUEADO = 0x800000;
     private final byte[] clave = Cofre.azar(32), palabras = Cofre.azar(32);
     private Application app;
 
@@ -102,7 +107,10 @@ public class EmergenciaTest {
         Telefono t = privado(Robolectric.buildActivity(Principal.class).setup().get(), "telefono");
         NotificationManager n = app.getSystemService(NotificationManager.class);
         t.avisoFijo(true);
-        n.cancelAll();
+        Aparato.apagarYEncender(app);
+        new ReceptorAviso().onReceive(app, new Intent(Intent.ACTION_LOCKED_BOOT_COMPLETED));
+        assertEquals("antes del primer desbloqueo no podría abrir nada", 0, n.getActiveNotifications().length);
+        Shadows.shadowOf(app.getSystemService(UserManager.class)).setUserUnlocked(true);
         new ReceptorAviso().onReceive(app, new Intent(Intent.ACTION_BOOT_COMPLETED));
 
         StatusBarNotification[] l = n.getActiveNotifications();
@@ -120,6 +128,8 @@ public class EmergenciaTest {
             assertEquals(EmergenciaActivity.class.getName(), abre.getComponent().getClassName());
             assertEquals(destinos[i], abre.getStringExtra("ir"));
         }
+        ActivityInfo ventana = app.getPackageManager().getActivityInfo(new ComponentName(app, EmergenciaActivity.class), 0);
+        assertTrue("sin esto, Android pide el PIN antes de abrirla", (ventana.flags & SE_VE_BLOQUEADO) != 0);
         t.avisoFijo(false);
         assertEquals(0, n.getActiveNotifications().length);
     }

@@ -7,7 +7,9 @@ APP=$(cd "$1" && pwd); NOMBRE=$2; NUCLEO=$(cd "$(dirname "$0")/.." && pwd); cd "
 unset JAVA_TOOL_OPTIONS _JAVA_OPTIONS
 
 SDK=${ANDROID_HOME:-/usr/lib/android-sdk}
-PLATAFORMA=$(ls -d "$SDK"/platforms/android-*/ | sort -V | tail -1)android.jar
+# La versión que declara la app, para que salga igual en cualquier máquina; si no está, la más nueva que haya.
+PLATAFORMA=$SDK/platforms/android-$(sed -n 's/.*targetSdkVersion="\([0-9]*\)".*/\1/p' android/AndroidManifest.xml)/android.jar
+[ -f "$PLATAFORMA" ] || PLATAFORMA=$(ls -d "$SDK"/platforms/android-*/ | sort -V | tail -1)android.jar
 HERRAMIENTAS=$(ls -d "$SDK"/build-tools/*/ 2>/dev/null | sort -V | tail -1 || true)
 PATH="$HERRAMIENTAS:$PATH"
 
