@@ -19,7 +19,10 @@ import android.app.Notification;
 import android.app.NotificationManager;
 import android.content.ComponentName;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.ActivityInfo;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageInfo;
 import android.os.Looper;
 import android.os.UserManager;
 import android.service.notification.StatusBarNotification;
@@ -32,6 +35,7 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.Shadows;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowPackageManager;
 
 import java.time.Duration;
 
@@ -130,8 +134,27 @@ public class EmergenciaTest {
         assertEquals(0, n.getActiveNotifications().length);
     }
 
+    private void instalarMarcador(String paquete, String clase) throws Exception {
+        PackageInfo p = new PackageInfo();
+        p.packageName = paquete;
+        p.applicationInfo = new ApplicationInfo();
+        p.applicationInfo.packageName = paquete;
+        p.applicationInfo.flags = ApplicationInfo.FLAG_SYSTEM | ApplicationInfo.FLAG_INSTALLED;
+        ShadowPackageManager m = Shadows.shadowOf(app.getPackageManager());
+        m.installPackage(p);
+        ComponentName c = new ComponentName(paquete, clase);
+        m.addActivityIfNotPresent(c);
+        IntentFilter f = new IntentFilter("android.intent.action.DIAL_EMERGENCY");
+        f.addCategory(Intent.CATEGORY_DEFAULT);
+        f.addDataScheme("tel");
+        m.addIntentFilterForActivity(c, f);
+    }
+
+    /** Con dos marcadores, un pedido sin nombre abriría «¿Con cuál?», y bloqueado eso no se puede mostrar. */
     @Test
     public void bloqueadoEl911AbreElMarcadorDeEmergencia() throws Exception {
+        instalarMarcador("com.otra.marcadora", "com.otra.marcadora.Emergencia");
+        instalarMarcador("com.android.phone", "com.android.phone.EmergencyDialer");
         Shadows.shadowOf(app.getSystemService(KeyguardManager.class)).setKeyguardLocked(true);
         EmergenciaActivity e = Robolectric.buildActivity(EmergenciaActivity.class).setup().get();
         Telefono t = privado(e, "telefono");
@@ -140,6 +163,7 @@ public class EmergenciaTest {
         Intent i = Shadows.shadowOf(e).getNextStartedActivity();
         assertNotNull(i);
         assertEquals("el marcador que Android abre sin desbloquear", "android.intent.action.DIAL_EMERGENCY", i.getAction());
+        assertEquals(new ComponentName("com.android.phone", "com.android.phone.EmergencyDialer"), i.getComponent());
         assertEquals("tel:911", i.getDataString());
 
         Shadows.shadowOf(app.getSystemService(KeyguardManager.class)).setKeyguardLocked(false);

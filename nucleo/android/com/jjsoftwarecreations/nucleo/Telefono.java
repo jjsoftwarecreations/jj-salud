@@ -9,6 +9,7 @@ import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.graphics.Color;
 import android.hardware.biometrics.BiometricManager;
 import android.hardware.biometrics.BiometricPrompt;
@@ -29,6 +30,8 @@ import org.json.JSONException;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 
 import javax.crypto.Cipher;
 
@@ -194,20 +197,30 @@ final class Telefono {
     }
 
     /**
-     * El marcador que se abre sin quitar el bloqueo. Cada fabricante pone el suyo: desde Android 11 el teléfono dice
-     * cuál es, por un método que no está en el SDK público; si no contesta, se prueban los dos nombres conocidos.
+     * El marcador que se abre sin quitar el bloqueo. Cada fabricante pone el suyo y algunos teléfonos traen dos: hay que
+     * nombrar uno, porque bloqueado Android no puede preguntar cuál. Primero, el que diga el teléfono, por un método que
+     * no está en el SDK público; si no lo dice, los del sistema, y entre ellos el de Android.
      */
     private boolean marcadorDeEmergencia(Uri u) {
         TelecomManager t = a.getSystemService(TelecomManager.class);
         try {
-            Object m = t == null ? null : TelecomManager.class.getMethod("createLaunchEmergencyDialerIntent", String.class)
-                .invoke(t, u.getSchemeSpecificPart());
-            if (m != null && abrir((Intent) m)) return true;
+            Intent suyo = t == null ? null : (Intent) TelecomManager.class
+                .getMethod("createLaunchEmergencyDialerIntent", String.class).invoke(t, u.getSchemeSpecificPart());
+            if (suyo != null && suyo.getPackage() != null && abrir(suyo)) return true;
         } catch (ReflectiveOperationException x) {
             // Android 10 o anterior.
         }
-        return abrir(new Intent("android.intent.action.DIAL_EMERGENCY", u))
-            || abrir(new Intent("com.android.phone.EmergencyDialer.DIAL", u));
+        List<Intent> otros = new ArrayList<>();
+        for (String accion : new String[] {"android.intent.action.DIAL_EMERGENCY", "com.android.phone.EmergencyDialer.DIAL"}) {
+            Intent i = new Intent(accion, u);
+            for (ResolveInfo r : a.getPackageManager().queryIntentActivities(i, PackageManager.MATCH_SYSTEM_ONLY)) {
+                Intent uno = new Intent(i).setClassName(r.activityInfo.packageName, r.activityInfo.name);
+                if ("com.android.phone".equals(r.activityInfo.packageName)) otros.add(0, uno);
+                else otros.add(uno);
+            }
+        }
+        for (Intent uno : otros) if (abrir(uno)) return true;
+        return false;
     }
 
     @JavascriptInterface
