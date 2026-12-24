@@ -4,6 +4,7 @@ dist/
 capturas/
 __pycache__/
 *.apk
+LLAVES_NO_PUBLICAR/
 *.jks
 *.clave
 .no-publicar
